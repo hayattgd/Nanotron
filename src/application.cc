@@ -37,7 +37,9 @@ Application::Application() {
   render = new Render::OpenGLRenderer();
 
   chip->vfs->CreateFile("/system/boot.lua");
-  chip->vfs->Write("/system/boot.lua", LoadTextFile("res/boot.lua"));
+  std::string boot_script = LoadTextFile("res/boot.lua");
+  chip->vfs->Write("/system/boot.lua", boot_script);
+  chip->RunProgram(boot_script);
 }
 
 Application::~Application() {}
@@ -49,6 +51,7 @@ void Application::Update() {
   int width, height;
   glfwGetWindowSize(window, &width, &height);
 
+  chip->Update();
   render->Render(width, height, &chip->GetRAM());
 
   glfwSwapBuffers(window);

@@ -266,21 +266,34 @@ void VFS::SaveHome() { SaveImage(home, GetDataRoot() + "/home.bin"); }
 void VFS::SaveSystem() { SaveImage(home, GetDataRoot() + "/system.bin"); }
 
 std::string VFS::GetDataRoot() {
+#ifdef _WIN32
   const char *env = getenv("XDG_DATA_HOME");
   if (env) {
-    return std::string(env);
+    return std::string(env) + "\\Nanotron";
   }
-#ifdef _WIN32
   const char *appdata = getenv("APPDATA");
-  return std::string(appdata);
+  std::string path = std::string(appdata) + "/Nanotron";
+  EnsureDir(path);
+  return path;
 #endif // _WIN32
+
+  const char *env = getenv("XDG_DATA_HOME");
+  if (env) {
+    return std::string(env) + "/Nanotron";
+  }
+
 #ifdef __APPLE__
   const char *home = getenv("HOME");
-  return std::string(home) + "/Library/Application Support";
+  std::string path =
+      std::string(home) + "/Library/Application Support/Nanotron";
+  EnsureDir(path);
+  return path;
 #endif // __APPLE__
 #ifdef __linux__
   const char *home = getenv("HOME");
-  return std::string(home) + "/.local/share";
+  std::string path = std::string(home) + "/.local/share/Nanotron";
+  EnsureDir(path);
+  return path;
 #endif // __linux
 }
 
@@ -413,6 +426,11 @@ void VFS::SaveImage(const VFolder &folder, const std::string &path) {
 VFS::VFolder VFS::LoadImage(const std::string &path) {
   size_t offset = 1;
   std::string data = LoadTextFile(path);
+  if (data == "") {
+    SaveImage(VFolder(), path);
+    return VFolder();
+  }
+
   if (data[0] != VFS_VERSION) {
     return VFolder();
   }
